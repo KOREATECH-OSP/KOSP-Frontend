@@ -83,17 +83,25 @@ export interface UserSignupRequest {
   kutId: string;
   kutEmail: string;
   password: string;
-  termsVersion?: string;
+  termsIds: number[];
 }
 
 // ============================================
 // Terms Types
 // ============================================
 
+export type TermsType = 'SERVICE' | 'PRIVACY';
+
 export interface TermsResponse {
   id: number;
+  type: TermsType;
   version: string;
+  title: string;
   content: string;
+}
+
+export interface TermsListResponse {
+  terms: TermsResponse[];
 }
 
 export interface UserUpdateRequest {
