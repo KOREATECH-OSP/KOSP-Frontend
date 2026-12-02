@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json();
 
-  const res = await fetch(`${API_BASE_URL}/v1/terms/agree`, {
+  const res = await fetch(`${API_BASE_URL}/v1/terms/agree-all`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

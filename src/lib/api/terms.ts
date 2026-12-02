@@ -1,6 +1,6 @@
 import { clientApiClient } from './client';
-import type { TermsResponse } from './types';
+import type { TermsListResponse } from './types';
 
-export async function getActiveTerms(): Promise<TermsResponse> {
-  return clientApiClient<TermsResponse>('/v1/terms');
+export async function getActiveTerms(): Promise<TermsListResponse> {
+  return clientApiClient<TermsListResponse>('/v1/terms/active');
 }
