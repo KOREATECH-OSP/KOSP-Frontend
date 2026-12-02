@@ -440,3 +440,30 @@ export interface CollectionStatusDetailResponse {
   scoredCommitCount: number;
   repositories: RepositoryCommitStat[];
 }
+
+// ============================================
+// Analytics Types
+// ============================================
+
+export interface AnalyticsSummaryResponse {
+  todayDau: number;
+  thisMonthMau: number;
+}
+
+export interface DailyAnalyticsEntry {
+  date: string;
+  dau: number;
+}
+
+export interface DailyAnalyticsResponse {
+  data: DailyAnalyticsEntry[];
+}
+
+export interface MonthlyAnalyticsEntry {
+  month: string;
+  mau: number;
+}
+
+export interface MonthlyAnalyticsResponse {
+  data: MonthlyAnalyticsEntry[];
+}

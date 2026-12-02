@@ -52,6 +52,11 @@ const navigation: NavItem[] = [
     ],
   },
   {
+    name: '접속 통계',
+    href: '/admin/analytics',
+    icon: BarChart2,
+  },
+  {
     name: '랭킹 관리',
     href: '/admin/ranking',
     icon: BarChart2,
