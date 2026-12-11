@@ -24,6 +24,17 @@ import { signup } from '@/lib/api/user';
 import { ApiException } from '@/lib/api/client';
 
 const SIGNUP_STEPS = ['terms', 'github', 'info', 'verification', 'complete'] as const;
+const SIGNUP_TERMS_STORAGE_KEY = 'kosp:signup-terms-ids';
+
+function loadSavedTermsIds(): number[] | null {
+  try {
+    const saved = window.sessionStorage.getItem(SIGNUP_TERMS_STORAGE_KEY);
+    const parsed: unknown = saved ? JSON.parse(saved) : null;
+    return Array.isArray(parsed) && parsed.every((id) => typeof id === 'number') ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function SignupContent() {
   const router = useRouter();
@@ -37,7 +48,7 @@ function SignupContent() {
   });
 
   const [signupToken, setSignupToken] = useState<string | null>(null);
-  const [agreedTermsVersion, setAgreedTermsVersion] = useState<string | null>(null);
+  const [agreedTermsIds, setAgreedTermsIds] = useState<number[] | null>(null);
   const [isTokenVerifying, setIsTokenVerifying] = useState(!!signupTokenParam);
   const [tokenError, setTokenError] = useState<string | null>(null);
   const [memberType, setMemberType] = useState<'student' | 'staff'>('student');
@@ -75,10 +86,7 @@ function SignupContent() {
       try {
         await validateSignupToken(signupTokenParam);
         setSignupToken(signupTokenParam);
-        const savedTermsVersion = window.sessionStorage.getItem('kosp:signup-terms-version');
-        if (savedTermsVersion) {
-          setAgreedTermsVersion(savedTermsVersion);
-        }
+        setAgreedTermsIds(loadSavedTermsIds());
         if (stepParam === 'info') {
           setStep('info');
         } else if (stepParam === 'github') {
@@ -213,9 +221,9 @@ function SignupContent() {
     setStep('verification');
   };
 
-  const handleTermsAgree = (version: string) => {
-    setAgreedTermsVersion(version);
-    window.sessionStorage.setItem('kosp:signup-terms-version', version);
+  const handleTermsAgree = (termsIds: number[]) => {
+    setAgreedTermsIds(termsIds);
+    window.sessionStorage.setItem(SIGNUP_TERMS_STORAGE_KEY, JSON.stringify(termsIds));
     setStep('github');
   };
 
@@ -226,6 +234,12 @@ function SignupContent() {
       return;
     }
 
+    if (!agreedTermsIds) {
+      toast.error('약관 동의가 필요해요');
+      setStep('terms');
+      return;
+    }
+
     setIsLoading(true);
     try {
       const tokenResponse = await signup({
@@ -233,7 +247,7 @@ function SignupContent() {
         kutId: formData.studentId,
         kutEmail: formData.email,
         password: formData.password,
-        termsVersion: agreedTermsVersion ?? undefined,
+        termsIds: agreedTermsIds,
       }, signupToken);
 
       const result = await loginWithTokens(tokenResponse.accessToken, tokenResponse.refreshToken);
@@ -244,7 +258,7 @@ function SignupContent() {
         return;
       }
 
-      window.sessionStorage.removeItem('kosp:signup-terms-version');
+      window.sessionStorage.removeItem(SIGNUP_TERMS_STORAGE_KEY);
       setStep('complete');
     } catch (err) {
       if (err instanceof ApiException) {
