@@ -33,6 +33,9 @@ import type {
   AdminSeasonListResponse,
   AdminSeasonCreateRequest,
   AdminSeasonUpdateRequest,
+  AnalyticsSummaryResponse,
+  DailyAnalyticsResponse,
+  MonthlyAnalyticsResponse,
 } from '@/types/admin';
 
 interface AuthOptions {
@@ -1051,4 +1054,49 @@ export async function clearCollectionQueue(
       accessToken: auth.accessToken,
     }
   );
+}
+
+// ============================================
+// Analytics APIs
+// ============================================
+
+/**
+ * 오늘 DAU · 이번 달 MAU 요약
+ */
+export async function getAnalyticsSummary(auth: AuthOptions): Promise<AnalyticsSummaryResponse> {
+  return clientApiClient<AnalyticsSummaryResponse>('/v1/admin/analytics/summary', {
+    accessToken: auth.accessToken,
+  });
+}
+
+/**
+ * 날짜별 DAU 추이
+ */
+export async function getDailyAnalytics(
+  params: { from?: string; to?: string },
+  auth: AuthOptions
+): Promise<DailyAnalyticsResponse> {
+  const query = new URLSearchParams();
+  if (params.from) query.set('from', params.from);
+  if (params.to) query.set('to', params.to);
+  const qs = query.toString() ? `?${query.toString()}` : '';
+  return clientApiClient<DailyAnalyticsResponse>(`/v1/admin/analytics/daily${qs}`, {
+    accessToken: auth.accessToken,
+  });
+}
+
+/**
+ * 월별 MAU 추이
+ */
+export async function getMonthlyAnalytics(
+  params: { from?: string; to?: string },
+  auth: AuthOptions
+): Promise<MonthlyAnalyticsResponse> {
+  const query = new URLSearchParams();
+  if (params.from) query.set('from', params.from);
+  if (params.to) query.set('to', params.to);
+  const qs = query.toString() ? `?${query.toString()}` : '';
+  return clientApiClient<MonthlyAnalyticsResponse>(`/v1/admin/analytics/monthly${qs}`, {
+    accessToken: auth.accessToken,
+  });
 }

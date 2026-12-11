@@ -4,9 +4,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSession } from '@/lib/auth/AuthContext';
 import { useRouter } from 'next/navigation';
 import { Loader2, ChevronRight } from 'lucide-react';
-import { getAdminUsers, getRoles, getPolicies, getPermissions } from '@/lib/api/admin';
+import { getAdminUsers, getRoles, getPolicies, getPermissions, getAnalyticsSummary } from '@/lib/api/admin';
 import { toast } from '@/lib/toast';
 import type { AdminUserResponse } from '@/types/admin';
+
+import type { AnalyticsSummaryResponse } from '@/types/admin';
 
 interface DashboardStats {
   totalUsers: number;
@@ -24,6 +26,7 @@ export default function AdminDashboard() {
     totalPolicies: 0,
     totalPermissions: 0,
   });
+  const [analytics, setAnalytics] = useState<AnalyticsSummaryResponse | null>(null);
   const [recentUsers, setRecentUsers] = useState<AdminUserResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +39,12 @@ export default function AdminDashboard() {
 
       const auth = { accessToken: session.accessToken };
 
-      const [usersData, rolesData, policiesData, permissionsData] = await Promise.all([
+      const [usersData, rolesData, policiesData, permissionsData, analyticsData] = await Promise.all([
         getAdminUsers({ page: 1, size: 10 }, auth).catch(() => ({ users: [], totalElements: 0 })),
         getRoles(auth).catch(() => ({ roles: [] })),
         getPolicies(auth).catch(() => ({ policies: [] })),
         getPermissions(auth).catch(() => ({ permissions: [] })),
+        getAnalyticsSummary(auth).catch(() => null),
       ]);
 
       setStats({
@@ -49,6 +53,7 @@ export default function AdminDashboard() {
         totalPolicies: policiesData.policies?.length || 0,
         totalPermissions: permissionsData.permissions?.length || 0,
       });
+      setAnalytics(analyticsData);
 
       const sortedUsers = [...(usersData.users || [])].sort((a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -120,6 +125,32 @@ export default function AdminDashboard() {
           <h1 className="text-xl font-bold text-gray-900">대시보드</h1>
           <p className="mt-0.5 text-sm text-gray-500">시스템 전체 현황을 한눈에 확인하세요</p>
         </div>
+
+        {/* 접속 통계 */}
+        {analytics && (
+          <div className="mb-6 grid grid-cols-2 gap-4">
+            <button
+              onClick={() => router.push('/admin/analytics')}
+              className="group rounded-2xl border border-blue-100 bg-blue-50 p-5 text-left transition-all hover:border-blue-200 hover:shadow-sm"
+            >
+              <div className="mb-1 text-sm text-blue-600">오늘 DAU</div>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold text-blue-900">{analytics.todayDau.toLocaleString()}<span className="ml-1 text-base font-normal text-blue-400">명</span></span>
+                <ChevronRight className="h-5 w-5 text-blue-200 transition-colors group-hover:text-blue-400" />
+              </div>
+            </button>
+            <button
+              onClick={() => router.push('/admin/analytics')}
+              className="group rounded-2xl border border-indigo-100 bg-indigo-50 p-5 text-left transition-all hover:border-indigo-200 hover:shadow-sm"
+            >
+              <div className="mb-1 text-sm text-indigo-600">이번 달 MAU</div>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold text-indigo-900">{analytics.thisMonthMau.toLocaleString()}<span className="ml-1 text-base font-normal text-indigo-400">명</span></span>
+                <ChevronRight className="h-5 w-5 text-indigo-200 transition-colors group-hover:text-indigo-400" />
+              </div>
+            </button>
+          </div>
+        )}
 
         {/* 통계 */}
         <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
